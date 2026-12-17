@@ -1,22 +1,28 @@
-# MHI AirCon Remote
+# AirCon Remote (MHI + LG)
 
-A native Android (Kotlin + Jetpack Compose) infrared remote control app for **Mitsubishi Heavy Industries (MHI)** split air conditioners, built for Android phones with a built-in IR blaster (`ConsumerIrManager`).
+A native Android (Kotlin + Jetpack Compose) multi-brand infrared remote control app for **Mitsubishi Heavy Industries (MHI)** and **LG** split air conditioners, built for Android phones with a built-in IR blaster (`ConsumerIrManager`).
 
-Verified working on **Vivo X200 Ultra (`V2454A`)** controlling a **Mitsubishi Heavy Industries `SRK09CTR-S5`** (`RKX502A007B` remote).
+Verified working on **Vivo X200 Ultra (`V2454A`)** with **MHI `SRK09CTR-S5`** (`RKX502A007B`).
+
+## Supported Brands & IR Protocols
+
+### Mitsubishi Heavy Industries (MHI)
+* **MHI 88-bit ZMP** *(Default)* — `RKX502A007` / `RKX502A007B` (`SRK09CTR-S5`, `SRKxxCTR-S5`, `SRKxxZMP-S`, `SRKxxZSP-W`)
+* **MHI 88-bit ZJ** — `RKX502A001C` (`SRKxxZJ-S`)
+* **MHI 152-bit ZM** — `RLA502A700B` (`SRKxxZM-S`, `SRKxxZMXA-S`)
+
+### LG Air Conditioners
+* **LG2 Modern 28-bit** *(Default)* — `3200 / 9900 µs` header (`AKB75215403`, `AKB74955603`, `AKB74395308`, `AKB73757604`, Dual Inverter / Dualcool)
+* **LG Classic 28-bit** — `8500 / 4250 µs` header (`6711A20083V`, `6711AR2853M`)
+* Includes dedicated LG commands: **Power OFF (`0x88C0051`)**, **Jet Cool (`0x8810089`)**, **LED Display Light Toggle (`0x88C00A6`)**, **Vertical Swing (discrete vane positions + toggle)**, and **Horizontal Swing**.
 
 ## Features
 
+* **1-Tap AC Switcher:** Switch seamlessly between **MHI SRK09** and **LG AirCon** with independent saved state, settings, and presets per AC.
 * **Zero extra hardware / zero ads / 100% offline** — transmits directly via Android's `ConsumerIrManager` API.
-* **Multiple MHI IR Protocols Built In:**
-  * **MHI 88-bit ZMP** *(Default)* — `RKX502A007` / `RKX502A007B` (`SRK09CTR-S5`, `SRKxxCTR-S5`, `SRKxxZMP-S`, `SRKxxZSP-W`)
-  * **MHI 88-bit ZJ** — `RKX502A001C` (`SRKxxZJ-S`)
-  * **MHI 152-bit ZM** — `RLA502A700B` (`SRKxxZM-S`, `SRKxxZMXA-S`)
-* **Full Stateful Controls:** Power, Temperature (18–30 °C), Mode (Cool, Dry, Fan, Auto, optional Heat), Fan Speed (Auto, Low, Med, High, **Hi-Power**, **Econo**), Vertical Louver (Auto Swing, Fixed, Highest–Lowest), Horizontal Louver & Silent (for ZJ/ZM units), and Self Clean.
-* **1-Tap Quick Presets:** Quick Cool (`22°C · Hi-Power`), Comfort (`25°C · Auto`), Sleep (`26°C · Econo`), and Dry (`25°C`).
-* **Signal Tester & Diagnostics:** Built-in `Test / Setup` screen to check phone IR hardware ranges, test `38 kHz` vs `36 kHz` carriers and timing profiles with one tap, and inspect raw transmitted hex packets.
-* **Persistent State:** Remembers your last AC settings and active protocol across restarts.
+* **Brand-Aware Signal Tester & Diagnostics:** Built-in `Test / Setup` screen to check phone IR hardware ranges, test protocol variants and `38 kHz` / `36 kHz` carriers in one tap, and inspect raw transmitted hex frames.
 
-> **Note:** Mitsubishi Heavy Industries (`SRK` series) uses completely different IR protocols from *Mitsubishi Electric* (`MSZ` series). This app specifically implements MHI protocols.
+> **Note:** Mitsubishi Heavy Industries (`SRK` series) uses completely different IR protocols from *Mitsubishi Electric* (`MSZ` series).
 
 ## Building from Source
 
@@ -27,7 +33,7 @@ Verified working on **Vivo X200 Ultra (`V2454A`)** controlling a **Mitsubishi He
 
 ### Build & Install via ADB
 ```bash
-# Run unit tests and build debug APK
+# Run MHI + LG unit tests and build debug APK
 ./gradlew testDebugUnitTest assembleDebug
 
 # Install to a connected Android device
@@ -36,16 +42,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Architecture
 
-* [`MhiIrEncoder.kt`](app/src/main/java/com/aircon/mhi/ir/MhiIrEncoder.kt) — Pure-Kotlin MHI 88-bit (ZMP/ZJ) and 152-bit (ZM) state encoder with inverted byte-pair checksums and microsecond pulse generator.
+* [`MhiIrEncoder.kt`](app/src/main/java/com/aircon/mhi/ir/MhiIrEncoder.kt) — Pure-Kotlin MHI 88-bit (ZMP/ZJ) and 152-bit (ZM) state encoder with inverted byte-pair checksums.
+* [`LgIrEncoder.kt`](app/src/main/java/com/aircon/mhi/ir/LgIrEncoder.kt) — Pure-Kotlin LG 28-bit MSB-first encoder (`LG2` & `LG Classic`) with nibble-sum checksums and dedicated Swing/Light/Jet commands.
 * [`IrBlaster.kt`](app/src/main/java/com/aircon/mhi/ir/IrBlaster.kt) — `ConsumerIrManager` hardware wrapper with carrier inspection and emulator preview fallback.
-* [`RemoteScreen.kt`](app/src/main/java/com/aircon/mhi/ui/RemoteScreen.kt) & [`ProtocolTesterScreen.kt`](app/src/main/java/com/aircon/mhi/ui/ProtocolTesterScreen.kt) — Material 3 dark OLED Jetpack Compose UI.
-* [`MhiIrEncoderTest.kt`](app/src/test/java/com/aircon/mhi/ir/MhiIrEncoderTest.kt) — JVM unit tests verifying exact frame bytes, inverted byte pairs, and pulse counts.
+* [`RemoteScreen.kt`](app/src/main/java/com/aircon/mhi/ui/RemoteScreen.kt) & [`ProtocolTesterScreen.kt`](app/src/main/java/com/aircon/mhi/ui/ProtocolTesterScreen.kt) — Material 3 dark OLED Jetpack Compose UI with top AC switcher.
+* [`MhiIrEncoderTest.kt`](app/src/test/java/com/aircon/mhi/ir/MhiIrEncoderTest.kt) & [`LgIrEncoderTest.kt`](app/src/test/java/com/aircon/mhi/ir/LgIrEncoderTest.kt) — JVM unit tests verifying exact frames, checksums, and pulse timings.
 
 ## Protocol References & Credits
 
-MHI IR byte layouts and pulse timings were referenced from and verified against:
+IR byte/bit layouts and pulse timings were referenced from and verified against:
+* [crankyoldgit/IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) (`ir_MitsubishiHeavy`, `ir_LG`)
 * [ToniA/arduino-heatpumpir](https://github.com/ToniA/arduino-heatpumpir) (`MitsubishiHeavyHeatpumpIR`)
-* [crankyoldgit/IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) (`ir_MitsubishiHeavy`)
 
 ## License
 

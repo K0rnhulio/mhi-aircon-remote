@@ -13,10 +13,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import com.aircon.mhi.data.AcPreferences
+import com.aircon.mhi.ir.AcMode
 import com.aircon.mhi.ir.AcState
 import com.aircon.mhi.ir.IrBlaster
 import com.aircon.mhi.ir.IrConfig
 import com.aircon.mhi.ir.IrTransmitResult
+import com.aircon.mhi.ir.LgAcState
+import com.aircon.mhi.ir.LgFanSpeed
+import com.aircon.mhi.ir.LgIrConfig
+import com.aircon.mhi.ir.LgIrEncoder
 import com.aircon.mhi.ui.ProtocolTesterScreen
 import com.aircon.mhi.ui.RemoteScreen
 import com.aircon.mhi.ui.theme.AirConTheme
@@ -39,8 +44,12 @@ class MainActivity : ComponentActivity() {
             AirConTheme {
                 val view = LocalView.current
 
-                var acState by remember { mutableStateOf(preferences.loadState()) }
-                var irConfig by remember { mutableStateOf(preferences.loadConfig()) }
+                var activeBrand by remember { mutableStateOf(preferences.loadActiveBrand()) }
+                var mhiState by remember { mutableStateOf(preferences.loadState()) }
+                var mhiConfig by remember { mutableStateOf(preferences.loadConfig()) }
+                var lgState by remember { mutableStateOf(preferences.loadLgState()) }
+                var lgConfig by remember { mutableStateOf(preferences.loadLgConfig()) }
+
                 var lastTransmit by remember { mutableStateOf<IrTransmitResult?>(null) }
                 var pulseCounter by remember { mutableIntStateOf(0) }
                 var pulseVisible by remember { mutableStateOf(false) }
@@ -54,73 +63,173 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                fun sendCommand(newState: AcState, overrideConfig: IrConfig = irConfig) {
+                fun emitResult(result: IrTransmitResult) {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    lastTransmit = irBlaster.transmit(newState, overrideConfig)
+                    lastTransmit = result
                     pulseCounter++
                 }
 
-                fun updateAndSend(transform: (AcState) -> AcState) {
-                    val updated = transform(acState)
-                    acState = updated
+                fun sendMhi(state: AcState, config: IrConfig = mhiConfig) {
+                    emitResult(irBlaster.transmit(state, config))
+                }
+
+                fun updateMhiAndSend(transform: (AcState) -> AcState) {
+                    val updated = transform(mhiState)
+                    mhiState = updated
                     preferences.saveState(updated)
-                    sendCommand(updated)
+                    sendMhi(updated)
+                }
+
+                fun sendLgState(state: LgAcState, config: LgIrConfig = lgConfig) {
+                    emitResult(irBlaster.transmitLgState(state, config))
+                }
+
+                fun sendLgSpecial(code28: Int, config: LgIrConfig = lgConfig) {
+                    emitResult(irBlaster.transmitLgCode(code28, config))
+                }
+
+                fun updateLgAndSend(transform: (LgAcState) -> LgAcState) {
+                    val updated = transform(lgState)
+                    lgState = updated
+                    preferences.saveLgState(updated)
+                    sendLgState(updated)
                 }
 
                 if (showTester) {
                     ProtocolTesterScreen(
-                        config = irConfig,
+                        activeBrand = activeBrand,
+                        mhiConfig = mhiConfig,
+                        lgConfig = lgConfig,
                         hardwareInfo = hardwareInfo,
                         lastTransmit = lastTransmit,
                         onBack = { showTester = false },
-                        onUpdateConfig = { updated ->
-                            irConfig = updated
+                        onUpdateMhiConfig = { updated ->
+                            mhiConfig = updated
                             preferences.saveConfig(updated)
                         },
-                        onSendTest = { testState, testConfig ->
-                            sendCommand(testState, testConfig)
+                        onSendMhiTest = { testState, testConfig ->
+                            sendMhi(testState, testConfig)
+                        },
+                        onUpdateLgConfig = { updated ->
+                            lgConfig = updated
+                            preferences.saveLgConfig(updated)
+                        },
+                        onSendLgTest = { testState, testConfig ->
+                            sendLgState(testState, testConfig)
                         }
                     )
                 } else {
                     RemoteScreen(
-                        state = acState,
-                        config = irConfig,
+                        activeBrand = activeBrand,
+                        onSelectBrand = { brand ->
+                            activeBrand = brand
+                            preferences.saveActiveBrand(brand)
+                        },
+                        mhiState = mhiState,
+                        mhiConfig = mhiConfig,
+                        lgState = lgState,
+                        lgConfig = lgConfig,
                         hardwareInfo = hardwareInfo,
                         lastTransmit = lastTransmit,
                         transmitPulseVisible = pulseVisible,
-                        onTogglePower = {
-                            updateAndSend { it.copy(power = !it.power) }
+                        // MHI callbacks
+                        onMhiTogglePower = {
+                            updateMhiAndSend { it.copy(power = !it.power) }
                         },
-                        onTempDelta = { delta ->
-                            updateAndSend { current ->
+                        onMhiTempDelta = { delta ->
+                            updateMhiAndSend { current ->
                                 val nextTemp = (current.temperatureC + delta)
                                     .coerceIn(AcState.MIN_TEMP_C, AcState.MAX_TEMP_C)
                                 current.copy(power = true, temperatureC = nextTemp)
                             }
                         },
-                        onSelectMode = { mode ->
-                            updateAndSend { it.copy(power = true, mode = mode) }
+                        onMhiSelectMode = { mode ->
+                            updateMhiAndSend { it.copy(power = true, mode = mode) }
                         },
-                        onSelectFan = { fan ->
-                            updateAndSend { it.copy(power = true, fanSpeed = fan) }
+                        onMhiSelectFan = { fan ->
+                            updateMhiAndSend { it.copy(power = true, fanSpeed = fan) }
                         },
-                        onSelectSwingV = { swing ->
-                            updateAndSend { it.copy(power = true, swingV = swing) }
+                        onMhiSelectSwingV = { swing ->
+                            updateMhiAndSend { it.copy(power = true, swingV = swing) }
                         },
-                        onSelectSwingH = { swing ->
-                            updateAndSend { it.copy(power = true, swingH = swing) }
+                        onMhiSelectSwingH = { swing ->
+                            updateMhiAndSend { it.copy(power = true, swingH = swing) }
                         },
-                        onToggleClean = {
-                            updateAndSend { it.copy(clean = !it.clean) }
+                        onMhiToggleClean = {
+                            updateMhiAndSend { it.copy(clean = !it.clean) }
                         },
-                        onToggleSilent = {
-                            updateAndSend { it.copy(power = true, silent = !it.silent) }
+                        onMhiToggleSilent = {
+                            updateMhiAndSend { it.copy(power = true, silent = !it.silent) }
                         },
-                        onApplyPreset = { preset ->
-                            updateAndSend { preset.state }
+                        onMhiApplyPreset = { preset ->
+                            updateMhiAndSend { preset.state }
                         },
-                        onResendCurrent = {
-                            sendCommand(acState)
+                        onMhiResendCurrent = {
+                            sendMhi(mhiState)
+                        },
+                        // LG callbacks
+                        onLgTogglePower = {
+                            updateLgAndSend { it.copy(power = !it.power, jetCool = false) }
+                        },
+                        onLgTempDelta = { delta ->
+                            updateLgAndSend { current ->
+                                val nextTemp = (current.temperatureC + delta)
+                                    .coerceIn(LgAcState.MIN_TEMP_C, LgAcState.MAX_TEMP_C)
+                                current.copy(power = true, temperatureC = nextTemp, jetCool = false)
+                            }
+                        },
+                        onLgSelectMode = { mode ->
+                            updateLgAndSend { it.copy(power = true, mode = mode, jetCool = false) }
+                        },
+                        onLgSelectFan = { fan ->
+                            updateLgAndSend { it.copy(power = true, fanSpeed = fan, jetCool = false) }
+                        },
+                        onLgJetCool = {
+                            val updated = lgState.copy(
+                                power = true,
+                                mode = AcMode.COOL,
+                                temperatureC = 18,
+                                fanSpeed = LgFanSpeed.MAX,
+                                jetCool = true
+                            )
+                            lgState = updated
+                            preferences.saveLgState(updated)
+                            sendLgSpecial(LgIrEncoder.CMD_JET_COOL)
+                        },
+                        onLgSelectSwingV = { swingV ->
+                            val updated = lgState.copy(power = true, swingV = swingV)
+                            lgState = updated
+                            preferences.saveLgState(updated)
+                            sendLgSpecial(LgIrEncoder.encodeSwingVCode(swingV))
+                        },
+                        onLgSwingVToggle = {
+                            sendLgSpecial(LgIrEncoder.CMD_SWING_V_TOGGLE)
+                        },
+                        onLgToggleSwingH = {
+                            val nextH = !lgState.swingH
+                            val updated = lgState.copy(power = true, swingH = nextH)
+                            lgState = updated
+                            preferences.saveLgState(updated)
+                            sendLgSpecial(LgIrEncoder.encodeSwingHCode(nextH))
+                        },
+                        onLgToggleLight = {
+                            sendLgSpecial(LgIrEncoder.CMD_LIGHT_TOGGLE)
+                        },
+                        onLgApplyPreset = { preset ->
+                            if (preset.state.jetCool) {
+                                lgState = preset.state
+                                preferences.saveLgState(preset.state)
+                                sendLgSpecial(LgIrEncoder.CMD_JET_COOL)
+                            } else {
+                                updateLgAndSend { preset.state }
+                            }
+                        },
+                        onLgResendCurrent = {
+                            if (lgState.power && lgState.jetCool) {
+                                sendLgSpecial(LgIrEncoder.CMD_JET_COOL)
+                            } else {
+                                sendLgState(lgState)
+                            }
                         },
                         onOpenTester = { showTester = true }
                     )

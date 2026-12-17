@@ -13,7 +13,9 @@ data class IrTransmitResult(
     val success: Boolean,
     val simulated: Boolean,
     val frequencyHz: Int,
-    val rawBytes: ByteArray,
+    val payloadHex: String,
+    val bitLength: Int,
+    val protocolLabel: String,
     val pulseCount: Int,
     val totalDurationMs: Float,
     val errorMessage: String? = null
@@ -63,6 +65,38 @@ class IrBlaster(context: Context) {
 
     fun transmit(state: AcState, config: IrConfig): IrTransmitResult {
         val (bytes, timings) = MhiIrEncoder.encodeToTimings(state, config)
+        return transmitRaw(
+            frequencyHz = config.carrierFrequencyHz,
+            timings = timings,
+            payloadHex = MhiIrEncoder.formatHex(bytes),
+            bitLength = bytes.size * 8,
+            protocolLabel = config.protocol.shortName
+        )
+    }
+
+    fun transmitLgState(state: LgAcState, config: LgIrConfig): IrTransmitResult {
+        val code28 = LgIrEncoder.encodeStateCode(state, config)
+        return transmitLgCode(code28, config)
+    }
+
+    fun transmitLgCode(code28: Int, config: LgIrConfig): IrTransmitResult {
+        val timings = LgIrEncoder.toRawTimings(code28, config.protocol, config.repeatCount)
+        return transmitRaw(
+            frequencyHz = config.carrierFrequencyHz,
+            timings = timings,
+            payloadHex = LgIrEncoder.formatHex(code28),
+            bitLength = 28,
+            protocolLabel = config.protocol.shortName
+        )
+    }
+
+    private fun transmitRaw(
+        frequencyHz: Int,
+        timings: IntArray,
+        payloadHex: String,
+        bitLength: Int,
+        protocolLabel: String
+    ): IrTransmitResult {
         val totalUs = timings.sum()
         val durationMs = totalUs / 1000f
 
@@ -73,20 +107,24 @@ class IrBlaster(context: Context) {
             return IrTransmitResult(
                 success = true,
                 simulated = true,
-                frequencyHz = config.carrierFrequencyHz,
-                rawBytes = bytes,
+                frequencyHz = frequencyHz,
+                payloadHex = payloadHex,
+                bitLength = bitLength,
+                protocolLabel = protocolLabel,
                 pulseCount = timings.size,
                 totalDurationMs = durationMs
             )
         }
 
         return try {
-            manager.transmit(config.carrierFrequencyHz, timings)
+            manager.transmit(frequencyHz, timings)
             IrTransmitResult(
                 success = true,
                 simulated = false,
-                frequencyHz = config.carrierFrequencyHz,
-                rawBytes = bytes,
+                frequencyHz = frequencyHz,
+                payloadHex = payloadHex,
+                bitLength = bitLength,
+                protocolLabel = protocolLabel,
                 pulseCount = timings.size,
                 totalDurationMs = durationMs
             )
@@ -94,8 +132,10 @@ class IrBlaster(context: Context) {
             IrTransmitResult(
                 success = false,
                 simulated = false,
-                frequencyHz = config.carrierFrequencyHz,
-                rawBytes = bytes,
+                frequencyHz = frequencyHz,
+                payloadHex = payloadHex,
+                bitLength = bitLength,
+                protocolLabel = protocolLabel,
                 pulseCount = timings.size,
                 totalDurationMs = durationMs,
                 errorMessage = t.message ?: t.javaClass.simpleName
