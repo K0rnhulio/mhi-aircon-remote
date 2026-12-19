@@ -101,6 +101,17 @@ class IrBlaster(context: Context) {
         )
     }
 
+    fun transmitProbe(protocol: OemProbeProtocol): IrTransmitResult {
+        val packet = OemProbeEncoder.buildProbe(protocol)
+        return transmitRaw(
+            frequencyHz = protocol.frequencyHz,
+            timings = packet.timings,
+            payloadHex = packet.payloadHex,
+            bitLength = packet.bitLength,
+            protocolLabel = protocol.id.uppercase()
+        )
+    }
+
     private fun transmitRaw(
         frequencyHz: Int,
         timings: IntArray,

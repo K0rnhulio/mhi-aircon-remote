@@ -52,6 +52,7 @@ import com.aircon.mhi.ir.LgFanSpeed
 import com.aircon.mhi.ir.LgIrConfig
 import com.aircon.mhi.ir.LgProtocolVariant
 import com.aircon.mhi.ir.MhiProtocolVariant
+import com.aircon.mhi.ir.OemProbeProtocol
 import com.aircon.mhi.ir.TimingProfile
 import com.aircon.mhi.ui.theme.AirConColors
 
@@ -152,7 +153,8 @@ fun ProtocolTesterScreen(
     onUpdateMhiConfig: (IrConfig) -> Unit,
     onSendMhiTest: (AcState, IrConfig) -> Unit,
     onUpdateLgConfig: (LgIrConfig) -> Unit,
-    onSendLgTest: (LgAcState, LgIrConfig) -> Unit
+    onSendLgTest: (LgAcState, LgIrConfig) -> Unit,
+    onSendProbe: (OemProbeProtocol) -> Unit
 ) {
     val scroll = rememberScrollState()
 
@@ -240,7 +242,8 @@ fun ProtocolTesterScreen(
             LgTesterContent(
                 config = lgConfig,
                 onUpdateConfig = onUpdateLgConfig,
-                onSendTest = onSendLgTest
+                onSendTest = onSendLgTest,
+                onSendProbe = onSendProbe
             )
         }
 
@@ -403,7 +406,8 @@ private fun MhiTesterContent(
 private fun LgTesterContent(
     config: LgIrConfig,
     onUpdateConfig: (LgIrConfig) -> Unit,
-    onSendTest: (LgAcState, LgIrConfig) -> Unit
+    onSendTest: (LgAcState, LgIrConfig) -> Unit,
+    onSendProbe: (OemProbeProtocol) -> Unit
 ) {
     Text(
         text = "LG ONE-TAP PROTOCOL TESTER",
@@ -495,6 +499,56 @@ private fun LgTesterContent(
                 description = "Enable if your LG AC supports heating",
                 onCheckedChange = { onUpdateConfig(config.copy(showHeatMode = it)) }
             )
+        }
+    }
+
+    Text(
+        text = "UNIVERSAL OEM DISCOVERY PROBES (TAP TO FIND BEEP)",
+        color = AirConColors.AutoAccent,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp
+    )
+
+    OemProbeProtocol.entries.forEach { probe ->
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = AirConColors.Surface),
+            border = BorderStroke(1.dp, AirConColors.Border)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = probe.title,
+                        color = AirConColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = probe.subtitle,
+                        color = AirConColors.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = { onSendProbe(probe) },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AirConColors.AutoAccent,
+                        contentColor = Color(0xFF1A1200)
+                    )
+                ) {
+                    Text("Blast", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }

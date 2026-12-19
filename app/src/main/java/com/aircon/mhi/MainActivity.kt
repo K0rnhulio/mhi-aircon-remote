@@ -116,6 +116,9 @@ class MainActivity : ComponentActivity() {
                         },
                         onSendLgTest = { testState, testConfig ->
                             sendLgState(testState, testConfig)
+                        },
+                        onSendProbe = { probe ->
+                            emitResult(irBlaster.transmitProbe(probe))
                         }
                     )
                 } else {
