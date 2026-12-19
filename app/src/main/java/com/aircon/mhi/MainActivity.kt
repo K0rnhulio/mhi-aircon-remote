@@ -194,38 +194,64 @@ class MainActivity : ComponentActivity() {
                             )
                             lgState = updated
                             preferences.saveLgState(updated)
-                            sendLgSpecial(LgIrEncoder.CMD_JET_COOL)
+                            if (lgConfig.protocol.isTcl112) {
+                                sendLgState(updated)
+                            } else {
+                                sendLgSpecial(LgIrEncoder.CMD_JET_COOL)
+                            }
                         },
                         onLgSelectSwingV = { swingV ->
-                            val updated = lgState.copy(power = true, swingV = swingV)
+                            val updated = lgState.copy(power = true, swingV = swingV, jetCool = false)
                             lgState = updated
                             preferences.saveLgState(updated)
-                            sendLgSpecial(LgIrEncoder.encodeSwingVCode(swingV))
+                            if (lgConfig.protocol.isTcl112) {
+                                sendLgState(updated)
+                            } else {
+                                sendLgSpecial(LgIrEncoder.encodeSwingVCode(swingV))
+                            }
                         },
                         onLgSwingVToggle = {
-                            sendLgSpecial(LgIrEncoder.CMD_SWING_V_TOGGLE)
+                            if (lgConfig.protocol.isTcl112) {
+                                val nextSwing = if (lgState.swingV == com.aircon.mhi.ir.LgSwingV.AUTO_SWING) {
+                                    com.aircon.mhi.ir.LgSwingV.OFF
+                                } else {
+                                    com.aircon.mhi.ir.LgSwingV.AUTO_SWING
+                                }
+                                updateLgAndSend { it.copy(power = true, swingV = nextSwing, jetCool = false) }
+                            } else {
+                                sendLgSpecial(LgIrEncoder.CMD_SWING_V_TOGGLE)
+                            }
                         },
                         onLgToggleSwingH = {
                             val nextH = !lgState.swingH
                             val updated = lgState.copy(power = true, swingH = nextH)
                             lgState = updated
                             preferences.saveLgState(updated)
-                            sendLgSpecial(LgIrEncoder.encodeSwingHCode(nextH))
+                            if (lgConfig.protocol.isTcl112) {
+                                sendLgState(updated)
+                            } else {
+                                sendLgSpecial(LgIrEncoder.encodeSwingHCode(nextH))
+                            }
                         },
                         onLgToggleLight = {
-                            sendLgSpecial(LgIrEncoder.CMD_LIGHT_TOGGLE)
+                            if (lgConfig.protocol.isTcl112) {
+                                updateLgAndSend { it.copy(lightOn = !it.lightOn) }
+                            } else {
+                                sendLgSpecial(LgIrEncoder.CMD_LIGHT_TOGGLE)
+                            }
                         },
                         onLgApplyPreset = { preset ->
-                            if (preset.state.jetCool) {
-                                lgState = preset.state
-                                preferences.saveLgState(preset.state)
+                            val updated = preset.state.copy(lightOn = lgState.lightOn)
+                            if (updated.jetCool && !lgConfig.protocol.isTcl112) {
+                                lgState = updated
+                                preferences.saveLgState(updated)
                                 sendLgSpecial(LgIrEncoder.CMD_JET_COOL)
                             } else {
-                                updateLgAndSend { preset.state }
+                                updateLgAndSend { updated }
                             }
                         },
                         onLgResendCurrent = {
-                            if (lgState.power && lgState.jetCool) {
+                            if (lgState.power && lgState.jetCool && !lgConfig.protocol.isTcl112) {
                                 sendLgSpecial(LgIrEncoder.CMD_JET_COOL)
                             } else {
                                 sendLgState(lgState)

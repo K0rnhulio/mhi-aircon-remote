@@ -11,10 +11,11 @@ Verified working on **Vivo X200 Ultra (`V2454A`)** with **MHI `SRK09CTR-S5`** (`
 * **MHI 88-bit ZJ** — `RKX502A001C` (`SRKxxZJ-S`)
 * **MHI 152-bit ZM** — `RLA502A700B` (`SRKxxZM-S`, `SRKxxZMXA-S`)
 
-### LG Air Conditioners
-* **LG2 Modern 28-bit** *(Default)* — `3200 / 9900 µs` header (`AKB75215403`, `AKB74955603`, `AKB74395308`, `AKB73757604`, Dual Inverter / Dualcool)
+### LG Air Conditioners (including TCL-OEM LG IFC12M1N)
+* **TCL 112-bit (`TCL112AC`)** *(Default for LG IFC12M1N)* — 14-byte LSB-first state frame (`3000 / 1650 µs` header), used by 2026 Indonesia-made **LG `IFC12M1N`** (`22013-005929` remote, `77.7 × 25.0 × 20.1 cm` TCL OEM chassis) and standard TCL split units (both `isTcl=1` TAC and `isTcl=0` GZ055 variants).
+* **LG2 Modern 28-bit** — `3200 / 9900 µs` header (`AKB75215403`, `AKB74955603`, `AKB74395308`, `AKB73757604`, Dual Inverter / Dualcool)
 * **LG Classic 28-bit** — `8500 / 4250 µs` header (`6711A20083V`, `6711AR2853M`)
-* Includes dedicated LG commands: **Power OFF (`0x88C0051`)**, **Jet Cool (`0x8810089`)**, **LED Display Light Toggle (`0x88C00A6`)**, **Vertical Swing (discrete vane positions + toggle)**, and **Horizontal Swing**.
+* Includes dedicated controls for **Jet Cool / Turbo**, **LED Display Light**, **Vertical Swing**, and **Horizontal Swing**.
 
 ## Features
 

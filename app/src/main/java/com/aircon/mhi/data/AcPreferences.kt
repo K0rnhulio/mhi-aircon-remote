@@ -88,7 +88,8 @@ class AcPreferences(context: Context) {
             fanSpeed = enumOrDefault(prefs.getString(KEY_LG_FAN, null), LgFanSpeed.AUTO),
             swingV = enumOrDefault(prefs.getString(KEY_LG_SWING_V, null), LgSwingV.OFF),
             swingH = prefs.getBoolean(KEY_LG_SWING_H, false),
-            jetCool = prefs.getBoolean(KEY_LG_JET, false)
+            jetCool = prefs.getBoolean(KEY_LG_JET, false),
+            lightOn = prefs.getBoolean(KEY_LG_LIGHT, true)
         )
     }
 
@@ -101,12 +102,23 @@ class AcPreferences(context: Context) {
             .putString(KEY_LG_SWING_V, state.swingV.name)
             .putBoolean(KEY_LG_SWING_H, state.swingH)
             .putBoolean(KEY_LG_JET, state.jetCool)
+            .putBoolean(KEY_LG_LIGHT, state.lightOn)
             .apply()
     }
 
     fun loadLgConfig(): LgIrConfig {
+        val migratedV12 = prefs.getBoolean(KEY_LG_MIGRATED_V12, false)
+        val protocol = if (!migratedV12) {
+            prefs.edit()
+                .putBoolean(KEY_LG_MIGRATED_V12, true)
+                .putString(KEY_LG_PROTOCOL, LgProtocolVariant.TCL112_STANDARD.name)
+                .apply()
+            LgProtocolVariant.TCL112_STANDARD
+        } else {
+            enumOrDefault(prefs.getString(KEY_LG_PROTOCOL, null), LgProtocolVariant.TCL112_STANDARD)
+        }
         return LgIrConfig(
-            protocol = enumOrDefault(prefs.getString(KEY_LG_PROTOCOL, null), LgProtocolVariant.LG2_MODERN),
+            protocol = protocol,
             carrierFrequencyHz = prefs.getInt(KEY_LG_FREQ, 38000),
             useExtendedFanCodes = prefs.getBoolean(KEY_LG_EXT_FAN, false),
             repeatCount = prefs.getInt(KEY_LG_REPEAT, 1).coerceIn(1, 3),
@@ -155,8 +167,10 @@ class AcPreferences(context: Context) {
         private const val KEY_LG_SWING_V = "lg_swing_v"
         private const val KEY_LG_SWING_H = "lg_swing_h"
         private const val KEY_LG_JET = "lg_jet"
+        private const val KEY_LG_LIGHT = "lg_light"
 
         private const val KEY_LG_PROTOCOL = "lg_protocol"
+        private const val KEY_LG_MIGRATED_V12 = "lg_migrated_v12"
         private const val KEY_LG_FREQ = "lg_freq"
         private const val KEY_LG_EXT_FAN = "lg_ext_fan"
         private const val KEY_LG_REPEAT = "lg_repeat"

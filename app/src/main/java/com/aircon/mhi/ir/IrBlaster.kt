@@ -75,6 +75,17 @@ class IrBlaster(context: Context) {
     }
 
     fun transmitLgState(state: LgAcState, config: LgIrConfig): IrTransmitResult {
+        if (config.protocol.isTcl112) {
+            val bytes = Tcl112IrEncoder.encodeBytes(state, isTclFlag = config.protocol.tclFlag)
+            val timings = Tcl112IrEncoder.toRawTimings(bytes, config.repeatCount)
+            return transmitRaw(
+                frequencyHz = config.carrierFrequencyHz,
+                timings = timings,
+                payloadHex = Tcl112IrEncoder.formatHex(bytes),
+                bitLength = bytes.size * 8,
+                protocolLabel = config.protocol.shortName
+            )
+        }
         val code28 = LgIrEncoder.encodeStateCode(state, config)
         return transmitLgCode(code28, config)
     }

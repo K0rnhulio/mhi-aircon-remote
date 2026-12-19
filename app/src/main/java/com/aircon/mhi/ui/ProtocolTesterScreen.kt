@@ -105,31 +105,38 @@ private data class LgTestCandidate(
 
 private val LgTestCandidates = listOf(
     LgTestCandidate(
-        title = "LG2 Modern 28-bit · 38 kHz (Recommended)",
-        subtitle = "AKB75215403 / Dual Inverter / 2020–2026 LG splits",
-        protocol = LgProtocolVariant.LG2_MODERN,
+        title = "TCL 112-bit · 38 kHz (LG IFC12M1 OEM)",
+        subtitle = "Matches 22013-005929 remote & Indonesia-made IFC12M1N",
+        protocol = LgProtocolVariant.TCL112_STANDARD,
         freqHz = 38000,
         extendedFan = false
     ),
     LgTestCandidate(
-        title = "LG2 Extended Fan · 38 kHz",
-        subtitle = "AKB74955603 variant (alt Low/High fan codes)",
+        title = "TCL 112-bit Alt (GZ055) · 38 kHz",
+        subtitle = "TCL 112-bit OEM variant with isTcl flag cleared",
+        protocol = LgProtocolVariant.TCL112_ALT,
+        freqHz = 38000,
+        extendedFan = false
+    ),
+    LgTestCandidate(
+        title = "TCL 112-bit · 36 kHz",
+        subtitle = "Same IFC12M1N / TCL frame at 36 kHz carrier",
+        protocol = LgProtocolVariant.TCL112_STANDARD,
+        freqHz = 36000,
+        extendedFan = false
+    ),
+    LgTestCandidate(
+        title = "LG2 Modern 28-bit · 38 kHz",
+        subtitle = "Native LG AKB75215403 / Dual Inverter",
         protocol = LgProtocolVariant.LG2_MODERN,
         freqHz = 38000,
-        extendedFan = true
+        extendedFan = false
     ),
     LgTestCandidate(
         title = "LG Classic 28-bit · 38 kHz",
-        subtitle = "6711A20083V / 6711AR2853M (8500/4250 µs header)",
+        subtitle = "Older native LG 6711A20083V (8500/4250 µs header)",
         protocol = LgProtocolVariant.LG_CLASSIC,
         freqHz = 38000,
-        extendedFan = false
-    ),
-    LgTestCandidate(
-        title = "LG2 Modern 28-bit · 36 kHz",
-        subtitle = "Modern LG2 frame at 36 kHz carrier",
-        protocol = LgProtocolVariant.LG2_MODERN,
-        freqHz = 36000,
         extendedFan = false
     )
 )

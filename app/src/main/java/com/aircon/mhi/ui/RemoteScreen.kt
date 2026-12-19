@@ -582,9 +582,13 @@ private fun LgRemoteBody(
             )
             FeatureToggleButton(
                 modifier = Modifier.weight(1f),
-                label = "LED Display",
+                label = if (config.protocol.isTcl112) {
+                    if (state.lightOn) "LED: ON" else "LED: OFF"
+                } else {
+                    "LED Display"
+                },
                 icon = Icons.Rounded.Lightbulb,
-                active = false,
+                active = config.protocol.isTcl112 && state.lightOn,
                 activeColor = AirConColors.CoolAccent,
                 onClick = onToggleLight
             )
